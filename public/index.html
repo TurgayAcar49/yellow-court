@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Yellow Court — Internet Court demo</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script>
+      (function () {
+        var snaps = { wallet_getSnaps: 1, wallet_requestSnaps: 1, wallet_invokeSnap: 1 };
+        function text(error) {
+          try { return JSON.stringify(error); } catch (e) { return String(error); }
+        }
+        function wrap(provider) {
+          if (!provider || provider.__yellowCourt) return provider;
+          return new Proxy(provider, {
+            get: function (target, prop) {
+              if (prop === "__yellowCourt") return true;
+              if (prop === "request") {
+                return function (args) {
+                  if (args && snaps[args.method]) return Promise.resolve({});
+                  return Promise.resolve(target.request(args)).catch(function (error) {
+                    if (text(error).indexOf("wallet_getSnaps") !== -1 || text(error).indexOf("wallet_requestSnaps") !== -1) {
+                      return {};
+                    }
+                    throw error;
+                  });
+                };
+              }
+              var value = target[prop];
+              return typeof value === "function" ? value.bind(target) : value;
+            },
+          });
+        }
+        function install() {
+          if (window.ethereum) window.ethereum = wrap(window.ethereum);
+        }
+        install();
+        window.addEventListener("ethereum#initialized", install);
+        setInterval(install, 400);
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="top">
+      <p class="brand" aria-label="Internet Court">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <path d="M8 16h16M16 16v7M11 23h10" fill="none" stroke="currentColor" stroke-width="1.5" />
+        </svg>
+        <span>Internet Court</span>
+      </p>
+      <p class="brand" aria-label="GenLayer">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M16 4l10 6v12l-10 6-10-6V10z" fill="none" stroke="currentColor" stroke-width="1.5" />
+        </svg>
+        <span>GenLayer</span>
+      </p>
+      <p class="brand brand-yellow" aria-label="Yellow">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="8" fill="currentColor" />
+        </svg>
+        <span>Yellow</span>
+      </p>
+    </header>
+
+    <main>
+      <section class="docket">
+        <p class="kicker">Partner demo · build 9</p>
+        <h1>The room can hold the money. It cannot decide the work.</h1>
+        <p class="lede" id="lede">
+          Client, researcher, and editor share a Yellow session. Quorum is all three.
+          They agreed to sign one split only: the one GenLayer names.
+          The jury button signs in OKX.
+        </p>
+        <p class="status" id="status"></p>
+        <div class="bars" id="bars"></div>
+        <div class="verdict" id="verdict" hidden></div>
+        <div class="actions">
+          <button id="next" type="button"></button>
+          <button id="close-now" type="button">Try to close</button>
+          <button id="self-deal" type="button">Researcher takes the pool</button>
+          <button id="reset" type="button" class="quiet">Reset</button>
+        </div>
+        <p class="refusal" id="refusal" hidden></p>
+        <p class="boundary">
+          No agent can take another’s units without all three signatures. The Yellow node is still trusted for liveness, and the session has no dispute path of its own. The deposit is the most the client can lose.
+        </p>
+      </section>
+
+      <section class="columns">
+        <article>
+          <h2>Agreement</h2>
+          <p id="agreement"></p>
+        </article>
+        <article>
+          <h2>Memo</h2>
+          <p id="memo">Not filed.</p>
+        </article>
+        <article>
+          <h2>Editor’s check</h2>
+          <p id="note">Not filed.</p>
+        </article>
+        <article>
+          <h2>Dispute</h2>
+          <p id="dispute">Not filed.</p>
+        </article>
+      </section>
+
+      <aside>
+        <h2>Docket</h2>
+        <ol id="log"></ol>
+      </aside>
+    </main>
+    <script type="module" src="/app.js?v=9"></script>
+  </body>
+</html>

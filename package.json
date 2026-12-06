@@ -1,0 +1,15 @@
+{
+  "name": "yellow-court",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Internet Court demo: a Yellow settlement room that cannot close until a GenLayer jury names the split.",
+  "scripts": {
+    "demo": "node --experimental-strip-types src/demo.ts",
+    "serve": "node --experimental-strip-types src/server.ts",
+    "test": "node --experimental-strip-types --test test/flow.test.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}
