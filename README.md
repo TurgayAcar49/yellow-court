@@ -57,7 +57,9 @@ The default run is reproducible with no keys and no faucet.
 - The room is a local ledger that enforces Yellow's unanimous quorum, constant-sum operate, and exact-restate close.
 - The jury is a local reading of the same payment table the agreement gives the contract. The docket says so. It is not labeled as GenLayer consensus.
 
-To record a real consensus verdict, install the client once with `npm install genlayer-js`, deploy [`contracts/delivery_court.py`](contracts/delivery_court.py), and set `GENLAYER_CONTRACT` plus `GENLAYER_PRIVATE_KEY` (see [`.env.example`](.env.example)). The next jury step files the case and calls `judge`. The contract asks the validators to apply the agreement's table, and it refuses to store a split that does not sum to the pool.
+To record a real consensus verdict, deploy [`contracts/delivery_court.py`](contracts/delivery_court.py) and set `GENLAYER_CONTRACT` (see [`.env.example`](.env.example)). The browser wallet files the case and calls `judge`. `POST /api/verdict` then discards any split in the request body and reads the stored table from the Studio explorer receipt for that contract. Yellow sign, operate, and close use only that table. An empty stored verdict, a fabricated allocation, and a close that restates any other split all fail.
+
+The contract asks the validators to apply the agreement's table, and it refuses to store a split that does not sum to the pool.
 
 ```bash
 npm install -g genlayer
@@ -87,5 +89,6 @@ Forty-five seconds, in this order:
 | `src/session.ts` | Room, term, and docket steps |
 | `src/policy.ts` | Who signs, and who refuses |
 | `src/yellowLive.ts` | Sandbox open, deposit, operate, close |
-| `src/genlayer.ts` | Files the case and reads `get_verdict` |
+| `src/genlayer.ts` | Optional private-key path that files the case and reads `get_verdict` |
+| `src/onchain.ts` | Reads the stored verdict from Studio explorer; rejects a browser override |
 | `SKILL.md` | How another agent reproduces the run |

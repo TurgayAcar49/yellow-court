@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { extname, join, resolve, sep } from "node:path";
 import { AGREEMENT, DISPUTE, EDITOR_NOTE, MEMO, POOL } from "./case.ts";
 import { loadEnv } from "./env.ts";
-import { assertConserves, verdictId } from "./rubric.ts";
+import { fetchStoredVerdict, refuseMismatchedPost } from "./onchain.ts";
 import { advance, CourtSession } from "./session.ts";
 
 loadEnv();
@@ -66,24 +66,18 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     return;
   }
   if (url.pathname === "/api/verdict" && request.method === "POST") {
-    const payload = JSON.parse(await readBody(request)) as {
-      reasoning?: unknown;
+    const contract = process.env.GENLAYER_CONTRACT?.trim();
+    if (!contract) {
+      throw new Error("Set GENLAYER_CONTRACT. The room will not take a split from the browser.");
+    }
+    const raw = await readBody(request);
+    const payload = (raw ? JSON.parse(raw) : {}) as {
       client?: unknown;
       researcher?: unknown;
       editor?: unknown;
     };
-    const allocation = {
-      client: Number(payload.client),
-      researcher: Number(payload.researcher),
-      editor: Number(payload.editor),
-    };
-    assertConserves(allocation);
-    session.adoptVerdict({
-      source: "genlayer",
-      reasoning: String(payload.reasoning || ""),
-      allocation,
-      verdictId: verdictId(allocation),
-    });
+    const stored = refuseMismatchedPost(payload, await fetchStoredVerdict(contract));
+    session.adoptVerdict(stored);
     send(response, 200, session.snapshot());
     return;
   }

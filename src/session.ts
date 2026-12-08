@@ -214,10 +214,13 @@ export class CourtSession {
 
   adoptVerdict(verdict: Verdict): Verdict {
     if (this.phase() !== "disputed") throw new Error("File the dispute before asking the jury.");
+    if (verdict.source !== "genlayer") {
+      throw new Error("The room only adopts a split that GenLayer already stored.");
+    }
     this.verdict = verdict;
     this.lastResult = null;
     this.note(
-      `GenLayer stored verdict ${verdict.verdictId}: client ${verdict.allocation.client}, researcher ${verdict.allocation.researcher}, editor ${verdict.allocation.editor}.`,
+      `GenLayer stored verdict ${verdict.verdictId}: client ${verdict.allocation.client}, researcher ${verdict.allocation.researcher}, editor ${verdict.allocation.editor}. Sign and close use this table only.`,
     );
     return verdict;
   }

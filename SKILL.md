@@ -29,7 +29,7 @@ The local jury is a deterministic reading of the payment table in `src/case.ts`.
 2. Put the address and a funded private key in `.env` (see `.env.example`).
 3. Restart `npm run serve` and file a fresh case. `judge` calls the contract once. A second case needs a new deployment because the contract stores one case.
 
-The UI badge switches to GenLayer only when `get_verdict` returns the stored split.
+The UI badge switches to GenLayer only after `POST /api/verdict` reads the stored split from the contract's Studio explorer receipt. Numbers in the browser request are ignored, and a mismatch is rejected.
 
 ## Use a Yellow sandbox
 

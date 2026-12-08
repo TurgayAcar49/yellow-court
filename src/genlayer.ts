@@ -1,5 +1,5 @@
 import { AGREEMENT, DISPUTE, EDITOR_NOTE, MEMO, POOL } from "./case.ts";
-import { assertConserves, verdictId } from "./rubric.ts";
+import { parseStoredVerdict } from "./onchain.ts";
 import type { Verdict } from "./types.ts";
 
 type Address = `0x${string}`;
@@ -20,29 +20,6 @@ interface GenClient {
   estimateTransactionFeesForWrite?(tx: WriteCall): Promise<FeeEstimate>;
   waitForFinalization(args: { hash: Address }): Promise<{ statusName?: string; txExecutionResultName?: string }>;
   readContract(args: { address: Address; functionName: string; args: unknown[] }): Promise<unknown>;
-}
-
-function units(value: unknown): number {
-  if (typeof value === "number" && Number.isInteger(value)) return value;
-  if (typeof value === "bigint") return Number(value);
-  if (typeof value === "string" && /^-?\d+$/.test(value)) return Number(value);
-  throw new Error(`Expected integer units, received ${JSON.stringify(value)}.`);
-}
-
-function parseVerdictPayload(payload: unknown): {
-  reasoning: string;
-  client_units: number;
-  researcher_units: number;
-  editor_units: number;
-} {
-  const text = typeof payload === "string" ? payload : JSON.stringify(payload);
-  const data = JSON.parse(text) as Record<string, unknown>;
-  return {
-    reasoning: String(data.reasoning ?? ""),
-    client_units: units(data.client_units),
-    researcher_units: units(data.researcher_units),
-    editor_units: units(data.editor_units),
-  };
 }
 
 async function write(client: GenClient, tx: WriteCall): Promise<void> {
@@ -109,17 +86,5 @@ export async function judgeOnChain(): Promise<Verdict> {
     functionName: "get_verdict",
     args: [],
   });
-  const parsed = parseVerdictPayload(payload);
-  const allocation = {
-    client: parsed.client_units,
-    researcher: parsed.researcher_units,
-    editor: parsed.editor_units,
-  };
-  assertConserves(allocation);
-  return {
-    source: "genlayer",
-    reasoning: parsed.reasoning,
-    allocation,
-    verdictId: verdictId(allocation),
-  };
+  return parseStoredVerdict(payload);
 }

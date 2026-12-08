@@ -1,4 +1,4 @@
-import { judgeWithWallet } from "./wallet.js?v=9";
+import { judgeWithWallet } from "./wallet.js?v=10";
 
 const nextButton = document.querySelector("#next");
 const closeButton = document.querySelector("#close-now");
@@ -141,10 +141,10 @@ async function askJury() {
   const configResponse = await fetch("/api/config");
   const config = await configResponse.json();
   nextButton.disabled = true;
-  const verdict = await judgeWithWallet(config, (text) => {
+  await judgeWithWallet(config, (text) => {
     statusNode.textContent = text;
   });
-  await post("/api/verdict", verdict);
+  await post("/api/verdict");
 }
 
 nextButton.addEventListener("click", () => {
